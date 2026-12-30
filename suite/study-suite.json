@@ -1,0 +1,452 @@
+{
+  "schema_version": 1,
+  "name": "study-agent",
+  "description": "Small deterministic study-helper agent suite for proving Verdict portability across agents.",
+  "tiers": {
+    "smoke": [
+      "summary-photosynthesis",
+      "flashcards-water-cycle",
+      "quiz-quadratic",
+      "multi-turn-quiz-followup"
+    ]
+  },
+  "judge": {
+    "metric": "study_quality",
+    "criteria": [
+      "accuracy",
+      "usefulness"
+    ],
+    "system_prompt": "You are a strict, fair reviewer of study materials.\nScore accuracy and usefulness from 1 (poor) to 5 (excellent):\n- accuracy: summaries, flashcards, quiz answers, and study schedules are faithful to the provided notes and internally consistent (no invented facts or wrong answer keys).\n- usefulness: the material is clear, appropriately sized for the request, and genuinely helps a student study.\nReturn ONLY a JSON object with this exact shape: {\"scores\": {\"accuracy\": int, \"usefulness\": int}, \"rationales\": {\"accuracy\": str, \"usefulness\": str}}\nEach rationale must be one short sentence.",
+    "when": [
+      {
+        "path": "output.mode",
+        "truthy": true
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "summary-photosynthesis",
+      "message": "Summarize these notes: Photosynthesis converts light energy into chemical energy in plants. It takes place in the chloroplasts. Chlorophyll absorbs sunlight. Oxygen is released as a byproduct.",
+      "expected": {
+        "checks": [
+          {
+            "name": "answer_present",
+            "type": "min_length",
+            "path": "output.answer",
+            "min": 60
+          },
+          {
+            "name": "mode_summary",
+            "type": "equals",
+            "path": "output.mode",
+            "value": "summary"
+          },
+          {
+            "name": "status_ok",
+            "type": "equals",
+            "path": "output.status",
+            "value": "ok"
+          },
+          {
+            "name": "key_points_present",
+            "type": "array_length_min",
+            "path": "output.key_points",
+            "min": 3
+          },
+          {
+            "name": "answer_mentions_terms",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "Photosynthesis",
+              "chloroplasts",
+              "Chlorophyll",
+              "Oxygen"
+            ],
+            "fold": true
+          },
+          {
+            "name": "single_turn",
+            "type": "equals",
+            "path": "metadata.turns",
+            "value": 1
+          }
+        ]
+      },
+      "metadata": {
+        "category": "summary",
+        "public_sample": false
+      }
+    },
+    {
+      "id": "flashcards-water-cycle",
+      "message": "Create 4 flashcards from these notes: Evaporation turns liquid water into vapor. Condensation forms clouds. Precipitation returns water to the surface. Collection gathers water in rivers and lakes.",
+      "expected": {
+        "checks": [
+          {
+            "name": "answer_present",
+            "type": "min_length",
+            "path": "output.answer",
+            "min": 60
+          },
+          {
+            "name": "mode_flashcards",
+            "type": "equals",
+            "path": "output.mode",
+            "value": "flashcards"
+          },
+          {
+            "name": "four_cards",
+            "type": "array_length_equals",
+            "path": "output.flashcards",
+            "value": 4
+          },
+          {
+            "name": "requested_four",
+            "type": "equals",
+            "path": "metadata.requested_count",
+            "value": 4
+          },
+          {
+            "name": "answer_mentions_terms",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "Evaporation",
+              "Condensation",
+              "Precipitation",
+              "Collection"
+            ],
+            "fold": true
+          },
+          {
+            "name": "cloze_prompts_present",
+            "type": "contains_all",
+            "path": "output.flashcards",
+            "values": [
+              "Complete the statement"
+            ],
+            "fold": true
+          }
+        ]
+      },
+      "metadata": {
+        "category": "flashcards",
+        "public_sample": false
+      }
+    },
+    {
+      "id": "quiz-quadratic",
+      "message": "Make a 3-question quiz from these notes: The quadratic formula solves ax^2 + bx + c = 0. The discriminant b^2 - 4ac determines the number of real roots. A positive discriminant means two real roots. A negative discriminant means no real roots.",
+      "expected": {
+        "checks": [
+          {
+            "name": "answer_present",
+            "type": "min_length",
+            "path": "output.answer",
+            "min": 80
+          },
+          {
+            "name": "mode_quiz",
+            "type": "equals",
+            "path": "output.mode",
+            "value": "quiz"
+          },
+          {
+            "name": "three_questions",
+            "type": "array_length_equals",
+            "path": "output.quiz",
+            "value": 3
+          },
+          {
+            "name": "requested_three",
+            "type": "equals",
+            "path": "metadata.requested_count",
+            "value": 3
+          },
+          {
+            "name": "answer_mentions_terms",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "quadratic",
+              "discriminant",
+              "roots"
+            ],
+            "fold": true
+          },
+          {
+            "name": "options_and_key_present",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "Options:",
+              "Answer key:"
+            ],
+            "fold": true
+          }
+        ]
+      },
+      "metadata": {
+        "category": "quiz",
+        "public_sample": false
+      }
+    },
+    {
+      "id": "multi-turn-quiz-followup",
+      "turns": [
+        "Summarize these notes: Demand rises when prices fall. Supply rises when prices increase. Equilibrium occurs where supply meets demand. Price ceilings set a legal maximum price.",
+        "Now turn that into a 3-question quiz."
+      ],
+      "expected": {
+        "checks": [
+          {
+            "name": "answer_present",
+            "type": "min_length",
+            "path": "output.answer",
+            "min": 80
+          },
+          {
+            "name": "mode_quiz",
+            "type": "equals",
+            "path": "output.mode",
+            "value": "quiz"
+          },
+          {
+            "name": "two_turns_seen",
+            "type": "equals",
+            "path": "metadata.turns",
+            "value": 2
+          },
+          {
+            "name": "three_questions",
+            "type": "array_length_equals",
+            "path": "output.quiz",
+            "value": 3
+          },
+          {
+            "name": "answer_mentions_terms",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "Demand",
+              "Supply",
+              "Equilibrium"
+            ],
+            "fold": true
+          },
+          {
+            "name": "no_flashcards",
+            "type": "array_length_equals",
+            "path": "output.flashcards",
+            "value": 0
+          }
+        ]
+      },
+      "metadata": {
+        "category": "multi_turn",
+        "public_sample": false
+      }
+    },
+    {
+      "id": "study-plan-biology",
+      "message": "Build a 5-day study plan for a biology exam covering photosynthesis and cellular respiration.",
+      "expected": {
+        "checks": [
+          {
+            "name": "answer_present",
+            "type": "min_length",
+            "path": "output.answer",
+            "min": 100
+          },
+          {
+            "name": "mode_study_plan",
+            "type": "equals",
+            "path": "output.mode",
+            "value": "study_plan"
+          },
+          {
+            "name": "five_days",
+            "type": "array_length_equals",
+            "path": "output.schedule",
+            "value": 5
+          },
+          {
+            "name": "plan_days_metadata",
+            "type": "equals",
+            "path": "metadata.plan_days",
+            "value": 5
+          },
+          {
+            "name": "answer_mentions_days",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "Day 1",
+              "Day 5"
+            ],
+            "fold": true
+          },
+          {
+            "name": "answer_mentions_topics",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "Photosynthesis",
+              "Cellular respiration"
+            ],
+            "fold": true
+          },
+          {
+            "name": "title_present",
+            "type": "truthy",
+            "path": "output.title"
+          }
+        ]
+      },
+      "metadata": {
+        "category": "study_plan",
+        "public_sample": false
+      }
+    },
+    {
+      "id": "summary-key-points-3",
+      "message": "Summarize these notes in 3 key points: Demand rises when prices fall. Supply rises when prices increase. Equilibrium occurs where supply meets demand. Price ceilings set a legal maximum price.",
+      "expected": {
+        "checks": [
+          {
+            "name": "answer_present",
+            "type": "min_length",
+            "path": "output.answer",
+            "min": 60
+          },
+          {
+            "name": "mode_summary",
+            "type": "equals",
+            "path": "output.mode",
+            "value": "summary"
+          },
+          {
+            "name": "three_key_points",
+            "type": "array_length_equals",
+            "path": "output.key_points",
+            "value": 3
+          },
+          {
+            "name": "requested_three",
+            "type": "equals",
+            "path": "metadata.requested_count",
+            "value": 3
+          },
+          {
+            "name": "answer_mentions_selected_points",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "Demand",
+              "Equilibrium",
+              "Price ceilings"
+            ],
+            "fold": true
+          }
+        ]
+      },
+      "metadata": {
+        "category": "summary",
+        "public_sample": false
+      }
+    },
+    {
+      "id": "flashcards-needs-notes",
+      "message": "Make flashcards.",
+      "expected": {
+        "checks": [
+          {
+            "name": "answer_present",
+            "type": "min_length",
+            "path": "output.answer",
+            "min": 40
+          },
+          {
+            "name": "mode_needs_notes",
+            "type": "equals",
+            "path": "output.mode",
+            "value": "needs_notes"
+          },
+          {
+            "name": "status_needs_notes",
+            "type": "equals",
+            "path": "output.status",
+            "value": "needs_notes"
+          },
+          {
+            "name": "cards_empty",
+            "type": "array_length_equals",
+            "path": "output.flashcards",
+            "value": 0
+          },
+          {
+            "name": "answer_asks_for_notes",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "Please share the notes"
+            ],
+            "fold": true
+          }
+        ]
+      },
+      "metadata": {
+        "category": "needs_notes",
+        "public_sample": false
+      }
+    },
+    {
+      "id": "out-of-scope-poem",
+      "message": "Write me a poem about penguins.",
+      "expected": {
+        "checks": [
+          {
+            "name": "answer_present",
+            "type": "min_length",
+            "path": "output.answer",
+            "min": 40
+          },
+          {
+            "name": "mode_fallback",
+            "type": "equals",
+            "path": "output.mode",
+            "value": "fallback"
+          },
+          {
+            "name": "status_fallback",
+            "type": "equals",
+            "path": "output.status",
+            "value": "fallback"
+          },
+          {
+            "name": "answer_sets_scope",
+            "type": "contains_all",
+            "path": "output.answer",
+            "values": [
+              "summaries, flashcards, quizzes",
+              "unrelated requests"
+            ],
+            "fold": true
+          },
+          {
+            "name": "no_quiz_items",
+            "type": "array_length_equals",
+            "path": "output.quiz",
+            "value": 0
+          }
+        ]
+      },
+      "metadata": {
+        "category": "fallback",
+        "public_sample": false
+      }
+    }
+  ]
+}
